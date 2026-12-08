@@ -76,7 +76,9 @@ export function ShaperDashboard({
   onLoadError = () => { },
   className,
 }: ShaperDashboardProps) {
-  const [scriptLoaded, setScriptLoaded] = useState(false);
+  const [scriptLoaded, setScriptLoaded] = useState(
+    () => typeof window !== "undefined" && Boolean(window.shaper?.dashboard),
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const dashboardRef = useRef<DashboardInstance | null>(null);
   const resolveJwtRef = useRef<((jwt: string) => void)[]>([]);
@@ -107,7 +109,7 @@ export function ShaperDashboard({
   useEffect(() => {
     // Check if the script is already loaded
     if (window.shaper?.dashboard) {
-      setScriptLoaded(true);
+      queueMicrotask(() => setScriptLoaded(true));
       return;
     }
 

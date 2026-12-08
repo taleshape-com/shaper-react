@@ -1,6 +1,6 @@
 # Shaper React Embedding SDK
 
-Embed [Shaper](https://taleshape.com) components in your React app
+Embed [Shaper](https://taleshape.com) dashboards in your React app
 
 
 ## Usage
