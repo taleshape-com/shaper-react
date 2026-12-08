@@ -209,5 +209,9 @@ export function ShaperDashboard({
 }
 
 function removeTrailingSlash(s: string) {
-  return s.replace(/\/+$/, "");
+  let end = s.length;
+  while (end > 0 && s[end - 1] === "/") {
+    end--;
+  }
+  return end === s.length ? s : s.slice(0, end);
 }
