@@ -105,3 +105,11 @@ const r = await fetch(`${SHAPER_BASE_URL}/api/auth/token`, {
   }),
 });
 ```
+
+
+### Server-Side Rendering (SSR)
+
+`ShaperDashboard` is a client component (`"use client"`) that loads the Shaper embed script and mounts the dashboard in the browser.
+
+- During SSR it renders an empty container `<div className={className} />` and initializes the dashboard on the client after hydration, avoiding hydration mismatches.
+- If you pre-fetch the initial `jwt` on the server (for example in a route loader) and pass it via the `jwt` prop, `ShaperDashboard` uses it immediately on mount without calling `refreshJwt` until a new token is needed.
