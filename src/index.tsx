@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState, useRef } from "react";
 
 // Type of the vars prop and the onVarsChanged callback argument
@@ -81,8 +83,9 @@ export function ShaperDashboard({
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const dashboardRef = useRef<DashboardInstance | null>(null);
+  const jwtRef = useRef<string | undefined>(jwt);
   const resolveJwtRef = useRef<((jwt: string) => void)[]>([]);
-  const refreshRef = useRef<() => void>(() => { });
+  const refreshRef = useRef(refreshJwt);
   const varsRef = useRef<ShaperDashboardVars>(undefined);
   const varsJsonRef = useRef<string | undefined>(undefined);
   const onVarsChangedRef = useRef<((vars: ShaperDashboardVars) => void) | undefined>(undefined);
@@ -99,10 +102,17 @@ export function ShaperDashboard({
 
   useEffect(() => {
     if (jwt) {
-      for (const resolve of resolveJwtRef.current) {
-        resolve(jwt);
+      if (resolveJwtRef.current.length > 0) {
+        for (const resolve of resolveJwtRef.current) {
+          resolve(jwt);
+        }
+        resolveJwtRef.current = [];
+        jwtRef.current = undefined;
+      } else {
+        jwtRef.current = jwt;
       }
-      resolveJwtRef.current = [];
+    } else {
+      jwtRef.current = undefined;
     }
   }, [jwt]);
 
@@ -119,32 +129,38 @@ export function ShaperDashboard({
     // Check if the script is already being loaded
     const existingScript = document.querySelector(`script[src="${scriptUrl}"]`);
 
+    const onLoad = () => {
+      setScriptLoaded(true);
+    };
+    const onError = () => {
+      onLoadErrorRef.current(`Failed to load Shaper script from ${scriptUrl}`);
+    };
+
     if (existingScript) {
       // Script is already in the DOM, wait for it to load
-      existingScript.addEventListener("load", () => {
-        setScriptLoaded(true);
-      });
-      existingScript.addEventListener("error", () => {
-        onLoadErrorRef.current(`Failed to load Shaper script from ${scriptUrl}`);
-      });
+      existingScript.addEventListener("load", onLoad);
+      existingScript.addEventListener("error", onError);
+      return () => {
+        existingScript.removeEventListener("load", onLoad);
+        existingScript.removeEventListener("error", onError);
+      };
     } else {
       // Create and append the script
       const script = document.createElement("script");
       script.src = scriptUrl;
       script.async = true;
 
-      script.onload = () => {
-        setScriptLoaded(true);
-      };
-
-      script.onerror = () => {
-        onLoadErrorRef.current(`Failed to load Shaper script from ${scriptUrl}`);
-      };
+      script.addEventListener("load", onLoad);
+      script.addEventListener("error", onError);
 
       document.body.appendChild(script);
-    }
 
-    // We don't remove the script as other components might be using it
+      // We don't remove the script as other components might be using it
+      return () => {
+        script.removeEventListener("load", onLoad);
+        script.removeEventListener("error", onError);
+      };
+    }
   }, [baseUrl]);
 
   // Update props when they change
@@ -177,11 +193,21 @@ export function ShaperDashboard({
       return;
     }
 
+    let destroyed = false;
+
     dashboardRef.current = window.shaper.dashboard({
       baseUrl,
       container: containerRef.current,
       dashboardId: id,
       getJwt: async () => {
+        if (destroyed) {
+          return new Promise<string>(() => { });
+        }
+        if (jwtRef.current) {
+          const token = jwtRef.current;
+          jwtRef.current = undefined;
+          return token;
+        }
         const p = new Promise<string>((resolve) => {
           resolveJwtRef.current.push(resolve);
         });
@@ -198,6 +224,8 @@ export function ShaperDashboard({
 
     // Cleanup function
     return () => {
+      destroyed = true;
+      resolveJwtRef.current = [];
       if (dashboardRef.current) {
         dashboardRef.current.destroy();
         dashboardRef.current = null;
