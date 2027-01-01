@@ -12,6 +12,10 @@ updates:
       dependencies:
         patterns:
           - "*"
+    ignore:
+      # typescript-eslint v8 currently requires typescript <6.1.0
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
 
   # Keep GitHub Actions up to date
   - package-ecosystem: "github-actions"
